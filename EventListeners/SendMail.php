@@ -16,8 +16,10 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Thelia\Core\Event\Order\OrderEvent;
 use Thelia\Core\Event\TheliaEvents;
+use Thelia\Domain\Order\Service\GuestOrderAccessService;
 use Thelia\Log\Tlog;
 use Thelia\Mailer\MailerFactory;
+use Thelia\Model\Order;
 use VirtualProductDelivery\Events\VirtualProductDeliveryEvents;
 
 /**
@@ -33,8 +35,14 @@ class SendMail implements EventSubscriberInterface
     /** @var EventDispatcherInterface */
     protected $eventDispatcher;
 
-    public function __construct(MailerFactory $mailer, EventDispatcherInterface $eventDispatcher)
-    {
+    /**
+     * @param GuestOrderAccessService|null $guestOrderAccessService null on a Thelia without guest orders
+     */
+    public function __construct(
+        MailerFactory $mailer,
+        EventDispatcherInterface $eventDispatcher,
+        private readonly ?GuestOrderAccessService $guestOrderAccessService = null,
+    ) {
         $this->mailer = $mailer;
         $this->eventDispatcher = $eventDispatcher;
     }
@@ -84,8 +92,22 @@ class SendMail implements EventSubscriberInterface
                 'order_ref' => $order->getRef(),
                 'order_date' => $order->getCreatedAt(),
                 'update_date' => $order->getUpdatedAt(),
+                // Always passed: the parser keeps the variables of the previous message.
+                'guest_download_token' => $this->guestDownloadToken($order),
             ]
         );
+    }
+
+    /**
+     * A guest cannot sign in: the token of the order opens the download instead. Empty for an account.
+     */
+    private function guestDownloadToken(Order $order): string
+    {
+        if (null === $this->guestOrderAccessService || !$order->getCustomer()->isGuest()) {
+            return '';
+        }
+
+        return $this->guestOrderAccessService->createToken($order);
     }
 
     /**

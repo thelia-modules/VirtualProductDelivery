@@ -1,0 +1,35 @@
+{% extends "email-layout.html.twig" %}
+
+{# No big image header #}
+{% block image_header %}{% endblock %}
+
+{% block email_subject %}{{ 'Your order %ref has been validated. You can download your files.'|trans({'%ref': order_ref}, 'virtualproductdelivery.email.default', locale) }}{% endblock %}
+
+{% block email_title %}{% endblock %}
+
+{% block email_content %}
+    <p>{{ 'Your order %ref has been validated. You can download your files.'|trans({'%ref': order_ref}, 'virtualproductdelivery.email.default', locale) }}</p>
+
+    <p>{{ 'Products:'|trans({}, 'virtualproductdelivery.email.default', locale) }}</p>
+
+    <ul>
+        {% for product in loop('order-products', 'order_product', {order: order_id, virtual: 1}) %}
+            {# A virtual product sold without a document has nothing to download. #}
+            {% if product.VIRTUAL_DOCUMENT %}
+                {% set download_url = guest_download_token|default('') ? thelia_url('/order/track/' ~ guest_download_token ~ '/download/' ~ product.ID) : thelia_url('/account/order/download/' ~ product.ID) %}
+                <li>
+                    {{ product.TITLE }}{% for combination in loop('combinations', 'order_product_attribute_combination', {order_product: product.ID}) %} - {{ combination.ATTRIBUTE_TITLE }}: {{ combination.ATTRIBUTE_AVAILABILITY_TITLE }}{% endfor %}<br />
+                    <a href="{{ download_url }}">{{ download_url }}</a>
+                </li>
+            {% endif %}
+        {% endfor %}
+    </ul>
+
+    {% if not guest_download_token|default('') %}
+        <p>{{ 'You have to be logged in to your account to download this files.'|trans({}, 'virtualproductdelivery.email.default', locale) }}</p>
+    {% endif %}
+
+    <p>{{ 'Feel free to contact us for any further information.'|trans({}, 'virtualproductdelivery.email.default', locale) }}</p>
+
+    <p>{{ 'Best Regards.'|trans({}, 'virtualproductdelivery.email.default', locale) }}</p>
+{% endblock %}

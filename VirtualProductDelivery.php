@@ -13,6 +13,7 @@
 namespace VirtualProductDelivery;
 
 use Propel\Runtime\Connection\ConnectionInterface;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurator;
 use Thelia\Core\Install\Database;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
@@ -25,6 +26,7 @@ use Thelia\Model\OrderPostage;
 use Thelia\Model\State;
 use Thelia\Module\AbstractDeliveryModuleWithState;
 use Thelia\Module\Exception\DeliveryException;
+use VirtualProductDelivery\EventListeners\SendMail;
 
 class VirtualProductDelivery extends AbstractDeliveryModuleWithState
 {
@@ -120,6 +122,17 @@ class VirtualProductDelivery extends AbstractDeliveryModuleWithState
 
             $message->save();
         }
+    }
+
+    /**
+     * Autowired, not declared in config.xml: Thelia 3.0 has no guest order service, and
+     * config.xml has no optional argument.
+     */
+    public static function configureServices(ServicesConfigurator $servicesConfigurator): void
+    {
+        $servicesConfigurator->set('virtualproductdelivery.mail', SendMail::class)
+            ->autowire()
+            ->tag('kernel.event_subscriber');
     }
 
     protected function trans($id, $parameters = [], $locale = null)
