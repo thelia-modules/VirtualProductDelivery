@@ -67,7 +67,9 @@ class VirtualProductEvents implements EventSubscriberInterface
                 );
             }
 
-            $response = new BinaryFileResponse($path);
+            // The file belongs to one buyer, so no cache keeps it.
+            $response = new BinaryFileResponse($path, public: false);
+            $response->headers->addCacheControlDirective('no-store');
             $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT);
             $event->setResponse($response);
         }
